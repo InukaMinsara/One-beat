@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "masterai-onebeat"
-version = "0.2.0"
-description = "A from-scratch multilingual Transformer with corpus-trained BPE, pretraining, SFT and session memory."
+version = "0.3.0"
+description = "A from-scratch multilingual Transformer with pretraining, SFT, evaluation and local retrieval."
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = ["torch>=2.1", "numpy>=1.24", "tqdm>=4.66", "tokenizers>=0.20,<1.0"]
@@ -17,7 +17,9 @@ dev = ["pytest>=7.4"]
 masterai-chat = "masterai.chat:main"
 masterai-train = "masterai.train:main"
 masterai-evaluate = "masterai.evaluate:main"
-masterai-sft = "masterai.sft:main"\nmasterai-benchmark = "masterai.benchmark:main"\nmasterai-audit = "masterai.audit:main"
+masterai-sft = "masterai.sft:main"
+masterai-benchmark = "masterai.benchmark:main"
+masterai-audit = "masterai.audit:main"
 
 [tool.setuptools.packages.find]
 include = ["masterai*"]
