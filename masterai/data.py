@@ -42,7 +42,8 @@ def load_token_stream(
             break
         try:
             with path.open("rb") as handle:
-                raw = handle.read(remaining * 8)
+                raw_budget = remaining if tokenizer.vocab_size <= 259 else min(50_000_000, max(65_536, remaining * 6))
+                raw = handle.read(raw_budget)
         except OSError:
             continue
         if not raw:
