@@ -37,21 +37,32 @@ def load_token_stream(
     *,
     max_tokens: int = 20_000_000,
 ) -> torch.Tensor:
+    """Read at most max_tokens raw bytes plus one EOS per selected file.
+
+    Reading bounded chunks avoids loading a very large Kaggle dataset file fully into RAM.
+    Since byte-token IDs correspond one-to-one with UTF-8 bytes, the memory bound is predictable.
+    """
+    if max_tokens < 32:
+        raise ValueError("max_tokens must be at least 32")
     tokens: list[int] = []
     files_seen = 0
     for path in iter_text_files(root):
+        remaining = max_tokens - len(tokens)
+        if remaining <= 1:
+            break
         try:
-            text = path.read_text(encoding="utf-8", errors="replace")
+            with path.open("rb") as handle:
+                raw = handle.read(remaining - 1)
         except OSError:
             continue
+        if not raw:
+            continue
+        text = raw.decode("utf-8", errors="replace")
         if not text.strip():
             continue
         files_seen += 1
-        remaining = max_tokens - len(tokens)
-        if remaining <= 0:
-            break
         encoded = tokenizer.encode(text)
-        tokens.extend(encoded[: max(0, remaining - 1)])
+        tokens.extend(encoded[: remaining - 1])
         tokens.append(EOS_ID)
     if files_seen == 0 or len(tokens) < 32:
         raise ValueError(
