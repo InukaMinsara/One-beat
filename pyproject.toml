@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "masterai-onebeat"
-version = "0.1.0"
-description = "A from-scratch multilingual byte-level Transformer research baseline."
+version = "0.2.0"
+description = "A from-scratch multilingual Transformer with corpus-trained BPE, pretraining, SFT and session memory."
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = ["torch>=2.1", "numpy>=1.24", "tqdm>=4.66", "tokenizers>=0.20,<1.0"]
