@@ -39,6 +39,8 @@ The SFT stage teaches the model how to respond to instructions after base pretra
 
 Start with a balanced, curated mixture rather than maximizing raw record count: conversational instruction following, multilingual responses, programming/code review, mathematics and reasoning, plus safety and refusal examples relevant to the application. Measure each task separately on held-out examples and adjust the mixture based on observed weaknesses.
 
+Keep the instruction dataset separate from base pretraining. When it sits below the pretraining corpus directory, pass it to the base training command with `--exclude ./path/to/instructions.jsonl`. The Kaggle notebook handles the configured SFT path automatically.
+
 ## Run SFT
 
 ~~~bash
