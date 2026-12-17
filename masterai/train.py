@@ -159,9 +159,19 @@ def train(
             f"{2 * sequence_length + 4} are required for a non-overlapping "
             "training and validation split. Add more data or reduce max_seq_len."
         )
+    sequence_length = app_config.model.max_seq_len
+    if token_stream.numel() < (2 * sequence_length + 4):
+        raise ValueError(
+            f"Corpus has {token_stream.numel()} tokens; at least "
+            f"{2 * sequence_length + 4} are required for a non-overlapping "
+            "training and validation split. Add more data or reduce max_seq_len."
+        )
     split_at = max(
         sequence_length + 2,
-        min(int(token_stream.numel() * 0.90), token_stream.numel() - sequence_length - 2),
+        min(
+            int(token_stream.numel() * 0.90),
+            token_stream.numel() - sequence_length - 2,
+        ),
     )
     train_tokens = token_stream[:split_at]
     val_tokens = token_stream[split_at:]
