@@ -1,32 +1,38 @@
 # MASTERAI
 
-**MASTERAI** is a from-scratch, multilingual language-model research baseline built for reproducible experiments on Kaggle T4 GPUs.
+**Release track: v0.2.0 — advanced training pipeline.**
 
-This repository was initialized from an empty repository. It contains a small decoder-only Transformer, a lossless UTF-8 byte tokenizer, corpus loading, mixed-precision training, checkpoint/resume, a command-line chat loop, SQLite conversation memory, human-reviewed feedback storage, static codebase analysis, and a Kaggle notebook.
+A from-scratch multilingual language-model research project with a Kaggle T4 training path.
 
-> **Important capability note:** this is a trainable research baseline, not a pretrained assistant and not a DeepSeek-class model. A randomly initialized model will produce poor output until it has been trained on a large, high-quality, legally usable corpus. A single Kaggle T4 session cannot reproduce frontier-scale pretraining. The default configuration is intentionally modest (about 13M parameters) so the pipeline can be tested and iterated.
+MASTERAI does not download pretrained model weights or call another AI API. The model starts from random initialization. The repository provides the engineering pipeline needed to train, fine-tune, evaluate and chat with a checkpoint.
 
-## What is included
+> **Capability honesty:** source code and a tokenizer do not equal a trained assistant. A fresh checkpoint will not chat well until it has seen a large, high-quality corpus and curated instruction data. This project is a small research model, not a DeepSeek/ChatGPT-scale model. A Kaggle T4 is suitable for iterative experiments, not frontier-scale pretraining.
 
-- Decoder-only causal Transformer with RMSNorm, rotary position embeddings, grouped-query attention, SwiGLU and tied embeddings.
-- UTF-8 byte tokenizer. Sinhala, English and other Unicode scripts can be represented without an external tokenizer or vocabulary file. Byte-level tokenization is simple but less token-efficient than a trained subword tokenizer.
-- Training with AdamW, warm-up + cosine learning-rate schedule, gradient accumulation, gradient clipping, mixed precision, validation loss and checkpoints.
-- Checkpoint resume, evaluation/perplexity calculation, CLI chat modes (chat, code, reason).
-- Local SQLite chat memory. Human feedback is stored for review and is **not** automatically treated as truth or used to change model weights.
-- Static codebase inventory and Python AST syntax diagnostics.
-- Kaggle notebook at kaggle/MASTERAI_Kaggle_T4.ipynb.
+## v0.2 engineering upgrades
 
-## Quick start (Kaggle)
+- Corpus-trained byte-level BPE tokenizer with byte fallback coverage for Sinhala and other Unicode scripts.
+- 2,048-token context configuration (up from 1,024), grouped-query attention, RoPE, RMSNorm and SwiGLU.
+- Optional activation checkpointing for lower training activation memory.
+- Per-layer KV cache for faster autoregressive decoding.
+- Top-p, top-k, repetition-penalty and greedy decoding, with EOS stopping.
+- Pretraining checkpoint/resume and held-out validation split without token overlap.
+- Supervised fine-tuning (SFT) for multi-turn chat, coding, mathematics, reasoning and multilingual instruction datasets.
+- Session-scoped SQLite memory with explicit saved facts, search, forget and clear controls.
+- Static repository inventory and Python syntax analysis.
+- Automated tests for tokenizer, model, cache, SFT data and memory behavior.
 
-1. Open the Kaggle notebook in kaggle/MASTERAI_Kaggle_T4.ipynb.
-2. In Notebook settings, select a **GPU T4** accelerator.
-3. Attach a text/code dataset as a Kaggle input. Check its licence and remove private, personal, secret, copyrighted or otherwise disallowed material.
-4. Run the notebook cells. Training scans /kaggle/input for supported UTF-8 text and source-code files.
-5. The final checkpoint is written to /kaggle/working/masterai-checkpoints/checkpoint_final.pt. Save the notebook version/output to retain it.
+## Kaggle T4 workflow
 
-The initial T4 config is in configs/t4.json. Start with the default values; reduce batch_size, max_seq_len, or d_model if the available GPU memory is insufficient. Increase training steps only after checking runtime and validation loss.
+1. Open kaggle/MASTERAI_Kaggle_T4.ipynb.
+2. Select a GPU T4 accelerator in Kaggle notebook settings.
+3. Attach a licensed UTF-8 dataset containing text and code. Remove confidential or personal information.
+4. Run the notebook. It trains a byte-level BPE tokenizer from the attached corpus, initializes a new Transformer and trains it from scratch.
+5. The base checkpoint is written to /kaggle/working/masterai-checkpoints/checkpoint_final.pt.
+6. For instruction tuning, set SFT_JSONL in the optional SFT cell to the path of a curated JSONL instruction dataset. The resulting checkpoint is written to /kaggle/working/masterai-sft/checkpoint_sft_final.pt.
 
-## Run locally
+The T4 defaults are in configs/t4.json: 8,192 tokenizer target vocabulary, 2,048 context, 384 hidden dimension, 8 layers, batch size 2 and gradient accumulation 16. These are starting settings, not a promise that every Kaggle T4 session will fit or complete within a fixed duration. Reduce batch size or context length if CUDA runs out of memory. Checkpoint files are saved periodically.
+
+## Local installation
 
 Python 3.10+ is recommended.
 
@@ -36,74 +42,105 @@ python -m venv .venv
 # Linux/macOS: source .venv/bin/activate
 pip install -e ".[dev]"
 python -m pytest -q
-python -m masterai.train --data ./data --output ./checkpoints --config configs/t4.json
-python -m masterai.chat --checkpoint ./checkpoints/checkpoint_final.pt --mode chat
 ~~~
 
-Put UTF-8 .txt, .md, .py, .js, .ts, .jsonl and other supported files in ./data. The loader supports files listed in masterai/data.py. Do not put a model checkpoint inside the training data folder.
+## Train the base model
 
-## Resume and evaluate
+Add UTF-8 text/code files under ./data, then run:
+
+~~~bash
+python -m masterai.train --data ./data --output ./checkpoints --config configs/t4.json
+~~~
+
+The BPE tokenizer is trained from the supplied corpus and saved beside the checkpoint as tokenizer.json. Keep that file with every checkpoint. To continue from the latest checkpoint:
 
 ~~~bash
 python -m masterai.train --data ./data --output ./checkpoints --config configs/t4.json --resume ./checkpoints/checkpoint_latest.pt
-python -m masterai.evaluate --checkpoint ./checkpoints/checkpoint_final.pt --data ./validation-data
 ~~~
 
-Validation loss and perplexity are useful language-model metrics, but they do not prove coding ability, factuality, Sinhala fluency or reasoning quality. Add separate held-out benchmarks for those capabilities before making performance claims.
-
-## Chat modes
+When the SFT JSONL file is stored inside the same corpus directory, exclude it from base-model pretraining and tokenizer training to prevent evaluation leakage:
 
 ~~~bash
-python -m masterai.chat --checkpoint ./checkpoints/checkpoint_final.pt --mode chat
+python -m masterai.train --data ./data --output ./checkpoints --config configs/t4.json --exclude ./data/instructions.jsonl
 ~~~
 
-Inside the chat loop, use /mode code, /mode reason, and /exit. These modes provide task instructions; they do not create specialist knowledge that the model has not learned during training.
+## Supervised instruction fine-tuning
 
-## Static repository analysis
+Pretraining teaches next-token patterns. It does not by itself teach the model to follow instructions or behave like a conversational assistant. Prepare a curated UTF-8 JSONL dataset using one of the formats in docs/SFT_DATA_FORMAT.md, then run:
+
+~~~bash
+python -m masterai.sft \
+  --checkpoint ./checkpoints/checkpoint_final.pt \
+  --data ./data/instructions.jsonl \
+  --output ./sft-checkpoints \
+  --epochs 1 \
+  --batch-size 2 \
+  --learning-rate 0.00005
+~~~
+
+Exclude instruction-tuning and evaluation files from base pretraining using the `--exclude` argument. The Kaggle notebook passes the optional SFT file as an exclusion automatically.
+
+The SFT dataset supports:
+- prompt/completion
+- instruction/input/output
+- multi-turn messages with role/content pairs
+- task labels such as chat, code, reason and math
+
+Prompt tokens are masked from the SFT loss; the model is trained to produce the assistant response. Validation examples are held out from optimizer updates. The selected checkpoint is checkpoint_sft_final.pt. Retain the matching tokenizer.json beside it.
+
+## Chat
+
+~~~bash
+python -m masterai.chat --checkpoint ./sft-checkpoints/checkpoint_sft_final.pt --mode chat
+~~~
+
+Modes: chat, code, reason.
+
+Interactive commands:
+- /mode chat|code|reason
+- /remember TEXT — save an explicit fact to the current session
+- /find TEXT — search this session's memory
+- /forget TEXT — remove matching memory items
+- /history — view recent session history
+- /new — start a separate session
+- /clear — clear the current session's stored records
+- /exit
+
+Memory is stored locally in SQLite and does not update model weights. Separate sessions are isolated by default.
+
+## Evaluate a checkpoint
+
+Use a held-out corpus that was not used for tokenizer training, pretraining or SFT:
+
+~~~bash
+python -m masterai.evaluate --checkpoint ./sft-checkpoints/checkpoint_sft_final.pt --data ./held-out-data
+~~~
+
+Perplexity measures next-token prediction, not whether the assistant is useful, factual, safe, fluent in Sinhala or good at coding. Maintain separate, task-specific evaluation sets and compare them across checkpoints.
+
+## Static codebase analysis
 
 ~~~bash
 python scripts/analyze_repo.py ./path/to/repository --output report.json
 ~~~
 
-This creates a source inventory, counts supported file extensions, reports Python classes/functions/imports and flags Python syntax errors. It does not execute source files or claim to perform semantic AI code review.
+This inventories supported code files, counts extensions and Python symbols, and flags Python syntax errors. It does not execute repository code or replace a trained semantic code-review model.
 
-## Human-reviewed improvement loop
+## Data quality and safety
 
-Use masterai.feedback.save_feedback(...) to store ratings and corrections. export_approved_examples(...) exports high-rated corrected examples for manual review. Inspect and deduplicate examples before adding them to a training corpus. This is a controlled data-curation workflow, not autonomous self-learning.
-
-## Architecture
-
-~~~text
-UTF-8 corpus
-   -> byte tokenizer (256 byte values + PAD/BOS/EOS)
-   -> packed next-token training examples
-   -> Transformer (RoPE + GQA + RMSNorm + SwiGLU)
-   -> AdamW + mixed precision + validation
-   -> checkpoint
-   -> chat / code / reasoning prompt modes
-~~~
-
-## Current limitations
-
-- No pretrained weights, external AI APIs, retrieval service or web browsing.
-- The byte tokenizer represents every Unicode script but is inefficient for long contexts.
-- The model has no KV cache; generation recomputes the context each token and is intended for experiments.
-- SQLite memory stores recent conversation records; it is not a semantic vector database.
-- The CLI uses prompt modes, not a separately trained coding or reasoning expert.
-- High-quality multilingual and programming performance requires substantial, carefully licensed data, training time, evaluation, and iteration.
-- A Kaggle T4 is a useful development/training target, not enough to guarantee frontier-level intelligence.
+Training data is not bundled. Use data with terms that permit model training. Do not include API keys, passwords, private conversations, personal records, confidential code or other sensitive information. Deduplicate data and keep held-out evaluation examples separate. A Unicode-capable tokenizer does not teach languages by itself: include reviewed Sinhala, English and other language examples in both pretraining and SFT datasets.
 
 ## Repository layout
 
 ~~~text
-masterai/       model, tokenizer, data, training, chat, memory, evaluation
-configs/        Kaggle T4 training configuration
-kaggle/         Kaggle notebook
+masterai/       model, tokenizers, data, training, SFT, chat, memory, evaluation
+configs/        Kaggle T4 configuration
+kaggle/         Kaggle T4 notebook
 scripts/        corpus preparation and repository analysis helpers
-tests/          tokenizer, model and analysis smoke tests
-docs/           project scope and capability claims
+tests/          unit and smoke tests
+docs/           SFT data format and v0.2 upgrade notes
 ~~~
 
-## License and data
+## License
 
-Project code is released under the MIT License. Training data is not included; each dataset retains its own licence and terms. You are responsible for verifying that data is suitable for model training.
+Project code is released under MIT. Training datasets are not included; each source retains its own licence and terms.
