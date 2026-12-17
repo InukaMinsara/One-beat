@@ -17,7 +17,7 @@ dev = ["pytest>=7.4"]
 masterai-chat = "masterai.chat:main"
 masterai-train = "masterai.train:main"
 masterai-evaluate = "masterai.evaluate:main"
-masterai-sft = "masterai.sft:main"
+masterai-sft = "masterai.sft:main"\nmasterai-benchmark = "masterai.benchmark:main"\nmasterai-audit = "scripts.audit_corpus:main"
 
 [tool.setuptools.packages.find]
 include = ["masterai*"]
