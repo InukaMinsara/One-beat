@@ -8,7 +8,7 @@ version = "0.1.0"
 description = "A from-scratch multilingual byte-level Transformer research baseline."
 readme = "README.md"
 requires-python = ">=3.10"
-dependencies = ["torch>=2.1", "numpy>=1.24", "tqdm>=4.66"]
+dependencies = ["torch>=2.1", "numpy>=1.24", "tqdm>=4.66", "tokenizers>=0.20"]
 
 [project.optional-dependencies]
 dev = ["pytest>=7.4"]
@@ -17,6 +17,7 @@ dev = ["pytest>=7.4"]
 masterai-chat = "masterai.chat:main"
 masterai-train = "masterai.train:main"
 masterai-evaluate = "masterai.evaluate:main"
+masterai-sft = "masterai.sft:main"
 
 [tool.setuptools.packages.find]
 include = ["masterai*"]
