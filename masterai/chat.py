@@ -8,7 +8,7 @@ import torch
 from .config import ModelConfig
 from .memory import MemoryStore
 from .model import MasterAIModel
-from .tokenizer import BOS_ID, ByteTokenizer, load_tokenizer
+from .tokenizer import ByteTokenizer, load_tokenizer
 
 
 MODE_GUIDANCE = {
@@ -36,7 +36,7 @@ def load_model(checkpoint_path: str, device: torch.device):
     model = MasterAIModel(model_config).to(device)
     model.load_state_dict(checkpoint["model_state"])
     model.eval()
-    tokenizer_path = __import__("pathlib").Path(checkpoint_path).expanduser().resolve().parent / "tokenizer.json"
+    tokenizer_path = Path(checkpoint_path).expanduser().resolve().parent / "tokenizer.json"
     tokenizer = load_tokenizer(tokenizer_path)
     if tokenizer.vocab_size != model_config.vocab_size:
         raise ValueError(
@@ -128,7 +128,7 @@ def main() -> None:
     session_id = args.session
     print(
         "MASTERAI ready. Commands: /exit, /mode chat|code|reason, /new, "
-        "/remember TEXT, /forget TEXT, /history, /clear."
+        "/remember TEXT, /forget TEXT, /find TEXT, /history, /clear."
     )
     mode = args.mode
     while True:
@@ -169,6 +169,18 @@ def main() -> None:
                     user_text[len("/forget ") :], session_id=session_id
                 )
                 print(f"Removed {removed} matching memory item(s).")
+            continue
+        if user_text.startswith("/find "):
+            if memory is None:
+                print("Memory is disabled.")
+            else:
+                matches = memory.search(
+                    user_text[len("/find ") :], session_id=session_id, limit=10
+                )
+                for role, text in matches:
+                    print(f"\n[{role.upper()}] {text}")
+                if not matches:
+                    print("No matching memory items.")
             continue
         if user_text == "/history":
             if memory is None:
