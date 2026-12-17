@@ -1,6 +1,6 @@
 # MASTERAI
 
-**Development track: v0.3 — research assistant engineering release**
+**Development track: v0.4 — large-scale architecture foundation**
 
 MASTERAI is a from-scratch multilingual language-model project. It contains a randomly initialized decoder-only Transformer, corpus-trained byte-level BPE tokenizer, pretraining and resume pipeline, supervised fine-tuning, instruction benchmarking, session memory, local document retrieval, and a command-line chat interface.
 
