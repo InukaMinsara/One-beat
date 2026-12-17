@@ -9,16 +9,24 @@ from torch.utils.data import Dataset
 from .tokenizer import ByteTokenizer, TEXT_EXTENSIONS
 
 
-def iter_text_files(root: str | Path) -> Iterable[Path]:
+def iter_text_files(
+    root: str | Path,
+    exclude_paths: Iterable[str | Path] = (),
+) -> Iterable[Path]:
     base = Path(root)
+    excluded = {Path(item).expanduser().resolve() for item in exclude_paths}
     if base.is_file():
-        if base.suffix.lower() in TEXT_EXTENSIONS:
+        if base.suffix.lower() in TEXT_EXTENSIONS and base.resolve() not in excluded:
             yield base
         return
     if not base.exists():
         raise FileNotFoundError(f"Data directory does not exist: {base}")
     for path in sorted(base.rglob("*")):
-        if not path.is_file() or path.suffix.lower() not in TEXT_EXTENSIONS:
+        if (
+            not path.is_file()
+            or path.suffix.lower() not in TEXT_EXTENSIONS
+            or path.resolve() in excluded
+        ):
             continue
         if any(part in {".git", "__pycache__", ".venv", "venv", "node_modules"} for part in path.parts):
             continue
@@ -30,13 +38,14 @@ def load_token_stream(
     tokenizer,
     *,
     max_tokens: int = 20_000_000,
+    exclude_paths: Iterable[str | Path] = (),
 ) -> torch.Tensor:
     """Encode a bounded UTF-8 corpus into a single token stream."""
     if max_tokens < 32:
         raise ValueError("max_tokens must be at least 32")
     tokens: list[int] = []
     files_seen = 0
-    for path in iter_text_files(root):
+    for path in iter_text_files(root, exclude_paths=exclude_paths):
         remaining = max_tokens - len(tokens)
         if remaining <= 1:
             break
