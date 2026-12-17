@@ -56,6 +56,12 @@ The BPE tokenizer is trained from the supplied corpus and saved beside the check
 python -m masterai.train --data ./data --output ./checkpoints --config configs/t4.json --resume ./checkpoints/checkpoint_latest.pt
 ~~~
 
+When the SFT JSONL file is stored inside the same corpus directory, exclude it from base-model pretraining and tokenizer training to prevent evaluation leakage:
+
+~~~bash
+python -m masterai.train --data ./data --output ./checkpoints --config configs/t4.json --exclude ./data/instructions.jsonl
+~~~
+
 ## Supervised instruction fine-tuning
 
 Pretraining teaches next-token patterns. It does not by itself teach the model to follow instructions or behave like a conversational assistant. Prepare a curated UTF-8 JSONL dataset using one of the formats in docs/SFT_DATA_FORMAT.md, then run:
@@ -69,6 +75,8 @@ python -m masterai.sft \
   --batch-size 2 \
   --learning-rate 0.00005
 ~~~
+
+Exclude instruction-tuning and evaluation files from base pretraining using the `--exclude` argument. The Kaggle notebook passes the optional SFT file as an exclusion automatically.
 
 The SFT dataset supports:
 - prompt/completion
