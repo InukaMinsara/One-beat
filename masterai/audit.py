@@ -14,7 +14,7 @@ SINHALA = re.compile(r"[\u0D80-\u0DFF]")
 LATIN = re.compile(r"[A-Za-z]")
 
 
-def audit_corpus(root: str | Path, *, max_file_bytes: int = 20_000_000) -> dict:
+def audit_corpus(\n    root: str | Path,\n    *,\n    max_file_bytes: int = 20_000_000,\n    exclude_paths=(),\n) -> dict:
     counts = Counter()
     hashes: dict[str, str] = {}
     duplicates = []
@@ -24,7 +24,7 @@ def audit_corpus(root: str | Path, *, max_file_bytes: int = 20_000_000) -> dict:
     other_chars = 0
     replacement_chars = 0
     largest = []
-    for path in iter_text_files(root):
+    for path in iter_text_files(root, exclude_paths=exclude_paths):
         try:
             raw = path.read_bytes()[:max_file_bytes]
         except OSError:
@@ -79,9 +79,9 @@ def audit_corpus(root: str | Path, *, max_file_bytes: int = 20_000_000) -> dict:
 def main() -> None:
     parser = argparse.ArgumentParser(description="Audit MASTERAI UTF-8 text/code training data.")
     parser.add_argument("--data", required=True)
-    parser.add_argument("--output", default="corpus-audit.json")
+    parser.add_argument("--output", default="corpus-audit.json")\n    parser.add_argument("--exclude", action="append", default=[], help="File or directory to exclude; repeat as needed")
     args = parser.parse_args()
-    report = audit_corpus(args.data)
+    report = audit_corpus(args.data, exclude_paths=args.exclude)
     target = Path(args.output).expanduser()
     target.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
     print(json.dumps({key: value for key, value in report.items() if key not in {"duplicates_preview", "largest_files"}}, ensure_ascii=False, indent=2))
