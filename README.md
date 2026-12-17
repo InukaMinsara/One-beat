@@ -1,5 +1,7 @@
 # MASTERAI
 
+**Release track: v0.2.0 — advanced training pipeline.**
+
 A from-scratch multilingual language-model research project with a Kaggle T4 training path.
 
 MASTERAI does not download pretrained model weights or call another AI API. The model starts from random initialization. The repository provides the engineering pipeline needed to train, fine-tune, evaluate and chat with a checkpoint.
