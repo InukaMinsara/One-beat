@@ -1,0 +1,79 @@
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Iterable
+
+import torch
+from torch.utils.data import Dataset
+
+from .tokenizer import ByteTokenizer, EOS_ID
+
+TEXT_EXTENSIONS = {
+    ".txt", ".md", ".rst", ".py", ".js", ".jsx", ".ts", ".tsx", ".java",
+    ".c", ".h", ".cpp", ".hpp", ".rs", ".go", ".html", ".css", ".json",
+    ".jsonl", ".yaml", ".yml", ".toml", ".sql", ".sh", ".xml", ".csv",
+}
+
+
+def iter_text_files(root: str | Path) -> Iterable[Path]:
+    base = Path(root)
+    if base.is_file():
+        if base.suffix.lower() in TEXT_EXTENSIONS:
+            yield base
+        return
+    if not base.exists():
+        raise FileNotFoundError(f"Data directory does not exist: {base}")
+    for path in base.rglob("*"):
+        if not path.is_file() or path.suffix.lower() not in TEXT_EXTENSIONS:
+            continue
+        if any(part in {".git", "__pycache__", ".venv", "node_modules"} for part in path.parts):
+            continue
+        yield path
+
+
+def load_token_stream(
+    root: str | Path,
+    tokenizer: ByteTokenizer,
+    *,
+    max_tokens: int = 20_000_000,
+) -> torch.Tensor:
+    tokens: list[int] = []
+    files_seen = 0
+    for path in iter_text_files(root):
+        try:
+            text = path.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+        if not text.strip():
+            continue
+        files_seen += 1
+        remaining = max_tokens - len(tokens)
+        if remaining <= 0:
+            break
+        encoded = tokenizer.encode(text)
+        tokens.extend(encoded[: max(0, remaining - 1)])
+        tokens.append(EOS_ID)
+    if files_seen == 0 or len(tokens) < 32:
+        raise ValueError(
+            f"No usable text corpus found in {root}. Add licensed .txt/.md/code files."
+        )
+    return torch.tensor(tokens, dtype=torch.long)
+
+
+class PackedTokenDataset(Dataset[tuple[torch.Tensor, torch.Tensor]]):
+    def __init__(self, tokens: torch.Tensor, seq_len: int) -> None:
+        if tokens.numel() <= seq_len + 1:
+            raise ValueError("Corpus is too small for the configured sequence length")
+        self.tokens = tokens
+        self.seq_len = seq_len
+        self.length = (tokens.numel() - 1) // seq_len
+
+    def __len__(self) -> int:
+        return self.length
+
+    def __getitem__(self, index: int) -> tuple[torch.Tensor, torch.Tensor]:
+        start = index * self.seq_len
+        chunk = self.tokens[start : start + self.seq_len + 1]
+        if chunk.numel() < self.seq_len + 1:
+            chunk = torch.nn.functional.pad(chunk, (0, self.seq_len + 1 - chunk.numel()), value=256)
+        return chunk[:-1], chunk[1:]

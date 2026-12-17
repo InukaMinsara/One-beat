@@ -1,0 +1,27 @@
+{
+  "model": {
+    "vocab_size": 259,
+    "d_model": 384,
+    "n_layers": 8,
+    "n_heads": 6,
+    "n_kv_heads": 2,
+    "max_seq_len": 1024,
+    "dropout": 0.05
+  },
+  "training": {
+    "batch_size": 4,
+    "grad_accum_steps": 8,
+    "learning_rate": 0.0003,
+    "min_learning_rate": 0.00003,
+    "weight_decay": 0.1,
+    "warmup_steps": 50,
+    "max_steps": 1000,
+    "eval_interval": 100,
+    "eval_batches": 20,
+    "save_interval": 100,
+    "grad_clip": 1.0,
+    "num_workers": 2,
+    "max_tokens": 20000000,
+    "seed": 42
+  }
+}
