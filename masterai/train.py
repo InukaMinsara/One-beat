@@ -120,7 +120,7 @@ def _resolve_tokenizer(
         data_dir,
         vocab_size=train_cfg.tokenizer_vocab_size,
         max_training_bytes=train_cfg.tokenizer_max_bytes,
-        exclude_paths=exclude_paths,
+        exclude_paths=exclusions,
     )
 
 
