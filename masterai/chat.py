@@ -51,13 +51,14 @@ def build_prompt(
     mode: str,
     memory: MemoryStore | None = None,
     session_id: str = "default",
+    history_limit: int = 16,
 ) -> str:
     if mode not in MODE_GUIDANCE:
         raise ValueError(f"Unknown mode: {mode}")
     memory_text = ""
     if memory is not None:
         facts = memory.facts(session_id=session_id, limit=12)
-        recent = memory.recent(8, session_id=session_id)
+        recent = memory.recent(max(0, history_limit), session_id=session_id) if history_limit else []
         parts = []
         if facts:
             parts.append("Relevant saved facts:\n" + "\n".join(f"- {fact}" for fact in facts))
@@ -90,9 +91,19 @@ def respond(
     session_id: str = "default",
 ) -> str:
     tokenizer = tokenizer or ByteTokenizer()
-    full_prompt = build_prompt(prompt, mode, memory, session_id)
     device = next(model.parameters()).device
-    encoded = tokenizer.encode(full_prompt, add_bos=True)
+    encoded: list[int] = []
+    for history_limit in (16, 12, 8, 4, 0):
+        full_prompt = build_prompt(
+            prompt,
+            mode,
+            memory,
+            session_id,
+            history_limit=history_limit,
+        )
+        encoded = tokenizer.encode(full_prompt, add_bos=True)
+        if len(encoded) <= model.config.max_seq_len:
+            break
     if len(encoded) > model.config.max_seq_len:
         encoded = [tokenizer.bos_id] + encoded[-(model.config.max_seq_len - 1) :]
     input_ids = torch.tensor([encoded], dtype=torch.long, device=device)
