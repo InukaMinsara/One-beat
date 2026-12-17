@@ -41,7 +41,7 @@ def test_load_model_loads_matching_tokenizer_and_checkpoint(tmp_path, monkeypatc
     monkeypatch.setattr(chat, "MasterAIModel", FakeModel)
     monkeypatch.setattr(
         chat, "load_tokenizer",
-        lambda path: loaded.setdefault("tokenizer_path", path) or tokenizer,
+        lambda path: (loaded.update({"tokenizer_path": path}), tokenizer)[1],
     )
 
     model, actual_tokenizer = chat.load_model(str(checkpoint_path), torch.device("cpu"))
