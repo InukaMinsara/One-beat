@@ -114,12 +114,9 @@ class InstructionDataset(Dataset[tuple[torch.Tensor, torch.Tensor]]):
                     continue
                 # Keep the end of a long prompt and reserve at least one target token.
                 max_total = self.max_seq_len + 1
-                if len(prompt_ids) >= max_total:
-                    prompt_ids = [self.tokenizer.bos_id] + prompt_ids[-(max_total - 2) :]
+                if len(prompt_ids) > max_total - 2:
+                    prompt_ids = [prompt_ids[0]] + prompt_ids[-(max_total - 3) :]
                 available_answer = max_total - len(prompt_ids) - 1
-                if available_answer < 1:
-                    prompt_ids = prompt_ids[: max_total - 2]
-                    available_answer = 1
                 answer_ids = answer_ids[:available_answer]
                 full_ids = prompt_ids + answer_ids + [self.tokenizer.eos_id]
                 input_ids = full_ids[:-1]
