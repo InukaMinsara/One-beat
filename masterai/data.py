@@ -82,7 +82,7 @@ class PackedTokenDataset(Dataset[tuple[torch.Tensor, torch.Tensor]]):
         self.tokens = tokens
         self.seq_len = seq_len
         self.pad_id = int(pad_id)
-        self.length = (tokens.numel() - 1 + seq_len - 1) // seq_len
+        self.length = (tokens.numel() - 1) // seq_len
 
     def __len__(self) -> int:
         return self.length
