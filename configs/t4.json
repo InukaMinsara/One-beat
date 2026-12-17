@@ -1,27 +1,30 @@
 {
   "model": {
-    "vocab_size": 259,
+    "vocab_size": 8192,
     "d_model": 384,
     "n_layers": 8,
     "n_heads": 6,
     "n_kv_heads": 2,
-    "max_seq_len": 1024,
-    "dropout": 0.05
+    "max_seq_len": 2048,
+    "dropout": 0.05,
+    "gradient_checkpointing": true
   },
   "training": {
-    "batch_size": 4,
-    "grad_accum_steps": 8,
+    "batch_size": 2,
+    "grad_accum_steps": 16,
     "learning_rate": 0.0003,
     "min_learning_rate": 0.00003,
     "weight_decay": 0.1,
-    "warmup_steps": 50,
-    "max_steps": 1000,
+    "warmup_steps": 100,
+    "max_steps": 3000,
     "eval_interval": 100,
-    "eval_batches": 20,
+    "eval_batches": 30,
     "save_interval": 100,
-    "grad_clip": 1.0,
+    "grad_clip": 1,
     "num_workers": 2,
     "max_tokens": 20000000,
+    "tokenizer_vocab_size": 8192,
+    "tokenizer_max_bytes": 50000000,
     "seed": 42
   }
 }
