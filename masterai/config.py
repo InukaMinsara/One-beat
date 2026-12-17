@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import math
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
@@ -30,10 +31,10 @@ class ModelConfig:
             raise ValueError("d_model must be divisible by n_heads")
         if (self.d_model // self.n_heads) % 2 != 0:
             raise ValueError("Head dimension must be even for rotary embeddings")
-        if self.max_seq_len < 8:
-            raise ValueError("max_seq_len must be at least 8")
-        if not 0 <= self.dropout < 1:
-            raise ValueError("dropout must be in [0, 1)")
+        if not 8 <= self.max_seq_len <= 32768:
+            raise ValueError("max_seq_len must be between 8 and 32768")
+        if not math.isfinite(self.dropout) or not 0 <= self.dropout < 1:
+            raise ValueError("dropout must be a finite value in [0, 1)")
 
 
 @dataclass
@@ -63,6 +64,8 @@ class AppConfig:
 
     @classmethod
     def from_dict(cls, raw: dict[str, Any]) -> "AppConfig":
+        if not isinstance(raw, dict):
+            raise TypeError("Configuration root must be a JSON object.")
         model = ModelConfig(**raw.get("model", {}))
         training = TrainConfig(**raw.get("training", {}))
         model.validate()
@@ -70,23 +73,37 @@ class AppConfig:
             raise ValueError("batch_size and grad_accum_steps must be >= 1")
         if training.max_steps < 1 or training.learning_rate <= 0:
             raise ValueError("max_steps and learning_rate must be positive")
-        if training.eval_interval < 1 or training.save_interval < 1:
-            raise ValueError("eval_interval and save_interval must be >= 1")
+        if not math.isfinite(training.learning_rate) or not math.isfinite(training.min_learning_rate):
+            raise ValueError("Learning rates must be finite numbers.")
+        if not 0 <= training.min_learning_rate <= training.learning_rate:
+            raise ValueError("min_learning_rate must be between zero and learning_rate")
+        if training.warmup_steps < 0:
+            raise ValueError("warmup_steps must be non-negative")
+        if training.eval_interval < 1 or training.save_interval < 1 or training.eval_batches < 1:
+            raise ValueError("eval_interval, save_interval and eval_batches must be >= 1")
+        if not math.isfinite(training.grad_clip) or training.grad_clip <= 0:
+            raise ValueError("grad_clip must be a finite positive number")
+        if not math.isfinite(training.weight_decay) or training.weight_decay < 0:
+            raise ValueError("weight_decay must be finite and non-negative")
+        if training.num_workers < 0:
+            raise ValueError("num_workers must be non-negative")
         if training.max_tokens < 2 * model.max_seq_len + 8:
             raise ValueError("max_tokens must cover train and validation sequences")
         if training.tokenizer_vocab_size < 300:
             raise ValueError("tokenizer_vocab_size must be >= 300")
+        if training.tokenizer_max_bytes < 1024:
+            raise ValueError("tokenizer_max_bytes must be >= 1024")
         return cls(model=model, training=training)
 
     @classmethod
     def load(cls, path: str | Path) -> "AppConfig":
-        with Path(path).open("r", encoding="utf-8") as handle:
+        with Path(path).expanduser().open("r", encoding="utf-8") as handle:
             return cls.from_dict(json.load(handle))
 
     def to_dict(self) -> dict[str, Any]:
         return {"model": asdict(self.model), "training": asdict(self.training)}
 
     def save(self, path: str | Path) -> None:
-        target = Path(path)
+        target = Path(path).expanduser()
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(json.dumps(self.to_dict(), indent=2), encoding="utf-8")
