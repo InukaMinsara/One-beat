@@ -144,15 +144,19 @@ def train(
     tokenizer.save(output_path / "tokenizer.json")
 
     token_stream = load_token_stream(data_dir, tokenizer, max_tokens=train_cfg.max_tokens)
-    split_at = max(app_config.model.max_seq_len + 2, int(token_stream.numel() * 0.98))
-    split_at = min(split_at, token_stream.numel() - app_config.model.max_seq_len - 1)
-    if split_at <= app_config.model.max_seq_len + 1:
+    sequence_length = app_config.model.max_seq_len
+    if token_stream.numel() < (2 * sequence_length + 4):
         raise ValueError(
-            "The corpus is too small for the selected context length. Add more data or reduce max_seq_len."
+            f"Corpus has {token_stream.numel()} tokens; at least "
+            f"{2 * sequence_length + 4} are required for a non-overlapping "
+            "training and validation split. Add more data or reduce max_seq_len."
         )
-
+    split_at = max(
+        sequence_length + 2,
+        min(int(token_stream.numel() * 0.90), token_stream.numel() - sequence_length - 2),
+    )
     train_tokens = token_stream[:split_at]
-    val_tokens = token_stream[split_at - app_config.model.max_seq_len :]
+    val_tokens = token_stream[split_at:]
     train_dataset = PackedTokenDataset(
         train_tokens, app_config.model.max_seq_len, pad_id=tokenizer.pad_id
     )
