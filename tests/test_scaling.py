@@ -35,7 +35,7 @@ def test_scale_profiles_are_valid_and_monotonically_larger():
 def test_resource_estimates_are_well_formed():
     report = profile_report("7b")
     assert report["parameters"] > 7_000_000_000
-    assert report["inference_weights_fp16_gib"] > report["inference_weights_fp32_gib"] / 2
+    assert report["inference_weights_fp16_gib"] == pytest.approx(report["inference_weights_fp32_gib"] / 2)
     assert report["adamw_training_state_floor_fp32_gib"] > report["inference_weights_fp16_gib"]
     assert any("single-process/single-device" in note for note in report["caveats"])
 
