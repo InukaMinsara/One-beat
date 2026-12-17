@@ -2,7 +2,7 @@
 
 **MASTERAI** is a from-scratch, multilingual language-model research baseline built for reproducible experiments on Kaggle T4 GPUs.
 
-This repository was initialized from an empty repository. It contains a small decoder-only Transformer, a lossless UTF-8 byte tokenizer, corpus loading, mixed-precision training, checkpoint/resume, a command-line chat loop, SQLite conversation memory, human-reviewed feedback storage, and a Kaggle notebook.
+This repository was initialized from an empty repository. It contains a small decoder-only Transformer, a lossless UTF-8 byte tokenizer, corpus loading, mixed-precision training, checkpoint/resume, a command-line chat loop, SQLite conversation memory, human-reviewed feedback storage, static codebase analysis, and a Kaggle notebook.
 
 > **Important capability note:** this is a trainable research baseline, not a pretrained assistant and not a DeepSeek-class model. A randomly initialized model will produce poor output until it has been trained on a large, high-quality, legally usable corpus. A single Kaggle T4 session cannot reproduce frontier-scale pretraining. The default configuration is intentionally modest (about 13M parameters) so the pipeline can be tested and iterated.
 
@@ -13,6 +13,7 @@ This repository was initialized from an empty repository. It contains a small de
 - Training with AdamW, warm-up + cosine learning-rate schedule, gradient accumulation, gradient clipping, mixed precision, validation loss and checkpoints.
 - Checkpoint resume, evaluation/perplexity calculation, CLI chat modes (chat, code, reason).
 - Local SQLite chat memory. Human feedback is stored for review and is **not** automatically treated as truth or used to change model weights.
+- Static codebase inventory and Python AST syntax diagnostics.
 - Kaggle notebook at kaggle/MASTERAI_Kaggle_T4.ipynb.
 
 ## Quick start (Kaggle)
@@ -58,6 +59,14 @@ python -m masterai.chat --checkpoint ./checkpoints/checkpoint_final.pt --mode ch
 
 Inside the chat loop, use /mode code, /mode reason, and /exit. These modes provide task instructions; they do not create specialist knowledge that the model has not learned during training.
 
+## Static repository analysis
+
+~~~bash
+python scripts/analyze_repo.py ./path/to/repository --output report.json
+~~~
+
+This creates a source inventory, counts supported file extensions, reports Python classes/functions/imports and flags Python syntax errors. It does not execute source files or claim to perform semantic AI code review.
+
 ## Human-reviewed improvement loop
 
 Use masterai.feedback.save_feedback(...) to store ratings and corrections. export_approved_examples(...) exports high-rated corrected examples for manual review. Inspect and deduplicate examples before adding them to a training corpus. This is a controlled data-curation workflow, not autonomous self-learning.
@@ -90,8 +99,9 @@ UTF-8 corpus
 masterai/       model, tokenizer, data, training, chat, memory, evaluation
 configs/        Kaggle T4 training configuration
 kaggle/         Kaggle notebook
-scripts/        corpus preparation helper
-tests/          tokenizer and model smoke tests
+scripts/        corpus preparation and repository analysis helpers
+tests/          tokenizer, model and analysis smoke tests
+docs/           project scope and capability claims
 ~~~
 
 ## License and data
