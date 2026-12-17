@@ -104,6 +104,7 @@ class BPETokenizer:
         vocab_size: int = 8192,
         min_frequency: int = 2,
         max_training_bytes: int = 50_000_000,
+        exclude_paths: Iterable[str | Path] = (),
     ) -> "BPETokenizer":
         try:
             from tokenizers import Tokenizer, decoders, models, pre_tokenizers, trainers
@@ -131,15 +132,18 @@ class BPETokenizer:
             show_progress=True,
         )
 
+        excluded = {Path(item).expanduser().resolve() for item in exclude_paths}
+
         def corpus_iterator() -> Iterable[str]:
             consumed = 0
             if root.is_file():
-                candidates = [root]
+                candidates = [root] if root.resolve() not in excluded else []
             else:
                 candidates = sorted(
                     path for path in root.rglob("*")
                     if path.is_file()
                     and path.suffix.lower() in TEXT_EXTENSIONS
+                    and path.resolve() not in excluded
                     and not any(
                         part in {".git", "__pycache__", ".venv", "venv", "node_modules"}
                         for part in path.parts
