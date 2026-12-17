@@ -25,6 +25,21 @@ MASTERAI does **not** load pretrained model weights or call another AI provider.
 
 This release is text-only. It does not understand image pixels, does not parse arbitrary PDFs, does not browse the live web, and does not autonomously execute shell/code tools. The local knowledge index supports text and source-code files listed in `masterai/tokenizer.py`. These limitations are explicit rather than simulated by a prompt.
 
+## Large-model development track (v0.4)
+
+MASTERAI now defines architecture blueprints from the existing T4 research baseline through approximately 120M, 363M, 1.08B, 3.06B and 7.09B parameters. These are model-capacity designs, not already-trained bots.
+
+Inspect their parameter and resource estimates:
+
+~~~bash
+masterai-scale --all
+masterai-scale --profile 7b --json
+~~~
+
+The estimates distinguish FP16 inference weight storage from an approximate AdamW model-state floor. They do not include the full training activation/workspace memory. The present trainer remains single-process/single-device: do **not** try to train the 120M–7B blueprints on a Kaggle T4. Multi-GPU sharded training and its checkpoint/resume tests are required before those profiles become executable large-scale training runs.
+
+Read [docs/LARGE_SCALE_ROADMAP.md](docs/LARGE_SCALE_ROADMAP.md) for the scale plan and hardware caveats. `configs/scales/` contains model-dimension blueprints only; `configs/t4.json` remains the supported T4 training preset.
+
 ## Hardware and model configuration
 
 The Kaggle T4 configuration is in `configs/t4.json`:
