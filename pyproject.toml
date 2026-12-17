@@ -20,6 +20,7 @@ masterai-evaluate = "masterai.evaluate:main"
 masterai-sft = "masterai.sft:main"
 masterai-benchmark = "masterai.benchmark:main"
 masterai-audit = "masterai.audit:main"
+masterai-scale = "masterai.scaling:main"
 
 [tool.setuptools.packages.find]
 include = ["masterai*"]
