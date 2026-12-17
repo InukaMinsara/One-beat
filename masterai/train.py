@@ -149,6 +149,9 @@ def train(
 ) -> Path:
     app_config = AppConfig.load(config_path)
     train_cfg = app_config.training
+    exclusions = list(exclude_paths)
+    if validation_data_dir is not None:
+        exclusions.append(validation_data_dir)
     if max_steps is not None:
         if max_steps < 1:
             raise ValueError("max_steps must be at least 1")
@@ -172,7 +175,7 @@ def train(
             raise ValueError("Only a pretraining checkpoint can resume pretraining.")
 
     tokenizer = _resolve_tokenizer(
-        data_dir, output_path, resume, train_cfg, exclude_paths=exclude_paths
+        data_dir, output_path, resume, train_cfg, exclude_paths=exclusions
     )
     app_config.model.vocab_size = int(tokenizer.vocab_size)
     if resume_checkpoint is not None:
