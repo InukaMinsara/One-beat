@@ -9,6 +9,7 @@ from masterai.config import ModelConfig
 def test_load_model_loads_matching_tokenizer_and_checkpoint(tmp_path, monkeypatch):
     checkpoint_path = tmp_path / "checkpoint.pt"
     checkpoint_path.touch()
+    (tmp_path / "tokenizer.json").write_text("{}", encoding="utf-8")
     config = ModelConfig(
         vocab_size=300,
         d_model=8,
