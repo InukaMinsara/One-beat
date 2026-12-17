@@ -70,11 +70,11 @@ class KnowledgeStore:
         root = Path(path).expanduser().resolve()
         if not root.exists():
             raise FileNotFoundError(f"Knowledge source does not exist: {root}")
-        files = 0
-        chunks = 0
+        candidates = list(iter_text_files(root))
         if root.is_file() and not candidates:
             raise ValueError(f"Unsupported text file type: {root.suffix or '(no extension)'}")
-        candidates = list(iter_text_files(root))
+        files = 0
+        chunks = 0
         for file_path in candidates:
             if not file_path.is_file():
                 continue
