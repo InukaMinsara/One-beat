@@ -1,0 +1,17 @@
+{
+  "profile": "360m",
+  "model": {
+    "vocab_size": 8192,
+    "d_model": 1024,
+    "n_layers": 32,
+    "n_heads": 16,
+    "n_kv_heads": 4,
+    "max_seq_len": 4096,
+    "dropout": 0,
+    "gradient_checkpointing": true
+  },
+  "notes": [
+    "Architecture blueprint only; do not train this profile on a single Kaggle T4.",
+    "The current pretraining command is single-process/single-device. A sharded distributed trainer is required for multi-GPU large-model training."
+  ]
+}
