@@ -132,18 +132,25 @@ class BPETokenizer:
             show_progress=True,
         )
 
-        excluded = {Path(item).expanduser().resolve() for item in exclude_paths}
+        excluded = [Path(item).expanduser().resolve() for item in exclude_paths]
+
+        def is_excluded(path: Path) -> bool:
+            resolved = path.resolve()
+            return any(
+                resolved == item or (item.is_dir() and item in resolved.parents)
+                for item in excluded
+            )
 
         def corpus_iterator() -> Iterable[str]:
             consumed = 0
             if root.is_file():
-                candidates = [root] if root.resolve() not in excluded else []
+                candidates = [root] if not is_excluded(root) else []
             else:
                 candidates = sorted(
                     path for path in root.rglob("*")
                     if path.is_file()
                     and path.suffix.lower() in TEXT_EXTENSIONS
-                    and path.resolve() not in excluded
+                    and not is_excluded(path)
                     and not any(
                         part in {".git", "__pycache__", ".venv", "venv", "node_modules"}
                         for part in path.parts
