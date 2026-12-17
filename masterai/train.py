@@ -98,6 +98,7 @@ def _resolve_tokenizer(
     output_path: Path,
     resume: str | Path | None,
     train_cfg,
+    exclude_paths=None,
 ):
     candidates: list[Path] = []
     if resume:
@@ -111,6 +112,7 @@ def _resolve_tokenizer(
         data_dir,
         vocab_size=train_cfg.tokenizer_vocab_size,
         max_training_bytes=train_cfg.tokenizer_max_bytes,
+        exclude_paths=exclude_paths or (),
     )
 
 
@@ -119,6 +121,7 @@ def train(
     output_dir: str | Path = "checkpoints",
     config_path: str | Path = "configs/t4.json",
     resume: str | Path | None = None,
+    exclude_paths=None,
 ) -> Path:
     app_config = AppConfig.load(config_path)
     train_cfg = app_config.training
@@ -127,7 +130,7 @@ def train(
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     output_path = Path(output_dir)
     output_path.mkdir(parents=True, exist_ok=True)
-    tokenizer = _resolve_tokenizer(data_dir, output_path, resume, train_cfg)
+    tokenizer = _resolve_tokenizer(data_dir, output_path, resume, train_cfg, exclude_paths)
     app_config.model.vocab_size = int(tokenizer.vocab_size)
 
     resume_checkpoint = None
@@ -143,7 +146,12 @@ def train(
     app_config.model.validate()
     tokenizer.save(output_path / "tokenizer.json")
 
-    token_stream = load_token_stream(data_dir, tokenizer, max_tokens=train_cfg.max_tokens)
+    token_stream = load_token_stream(
+        data_dir,
+        tokenizer,
+        max_tokens=train_cfg.max_tokens,
+        exclude_paths=exclude_paths or (),
+    )
     sequence_length = app_config.model.max_seq_len
     if token_stream.numel() < (2 * sequence_length + 4):
         raise ValueError(
@@ -269,8 +277,14 @@ def main() -> None:
     parser.add_argument("--output", default="checkpoints")
     parser.add_argument("--config", default="configs/t4.json")
     parser.add_argument("--resume", default=None)
+    parser.add_argument(
+        "--exclude",
+        action="append",
+        default=[],
+        help="Path inside the corpus root to exclude (repeat for multiple files)",
+    )
     args = parser.parse_args()
-    train(args.data, args.output, args.config, args.resume)
+    train(args.data, args.output, args.config, args.resume, exclude_paths=args.exclude)
 
 
 if __name__ == "__main__":
